@@ -10,7 +10,7 @@
 #include <Langulus/NameOf.hpp>
 #include <Langulus/CT/Info.hpp>
 #include <Langulus/CT/Versioned.hpp>
-#include "Export.hpp"
+#include "PORI/Export.hpp"
 
 #define LANGULUS_META_VERBOSITY_MASTER_SWITCH() 0
 

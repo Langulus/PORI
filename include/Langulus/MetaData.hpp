@@ -6,7 +6,7 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include "Meta.hpp"
+#include "PORI/Meta.hpp"
 #include <Langulus/Utils/Pot.hpp>
 #include <Langulus/CT/Pooled.hpp>
 #include <Langulus/CT/Comparable.hpp>

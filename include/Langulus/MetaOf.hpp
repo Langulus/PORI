@@ -8,10 +8,10 @@
 #pragma once
 #include <Langulus/CT/Retype.hpp>
 
-#include "PORI/MetaData.hpp"
-#include "PORI/MetaTag.hpp"
-#include "PORI/MetaConst.hpp"
-#include "PORI/MetaVerb.hpp"
+#include "MetaData.hpp"
+#include "MetaTag.hpp"
+#include "MetaConst.hpp"
+#include "MetaVerb.hpp"
 
 
 namespace Langulus

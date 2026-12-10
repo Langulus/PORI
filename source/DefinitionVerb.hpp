@@ -6,7 +6,7 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include <Langulus/PORI/Definition.hpp>
+#include <Langulus/MetaDefinition.hpp>
 #include <Langulus/CT/DefineVerb.hpp>
 #include <unordered_set>
 

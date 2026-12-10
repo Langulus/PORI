@@ -6,7 +6,7 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include "Meta.hpp"
+#include "PORI/Meta.hpp"
 
 
 namespace Langulus::PORI::Inner

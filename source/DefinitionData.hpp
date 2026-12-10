@@ -10,8 +10,8 @@
 #include <Langulus/CT/Comparable.hpp>
 #include <Langulus/CT/DefineTag.hpp>
 #include <Langulus/Utils/Pot.hpp>
-#include <Langulus/PORI/Definition.hpp>
-#include <Langulus/PORI/MetaData.hpp>
+#include <Langulus/MetaDefinition.hpp>
+#include <Langulus/MetaData.hpp>
 #include <unordered_set>
 #include <unordered_map>
 
