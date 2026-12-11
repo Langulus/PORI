@@ -7,7 +7,13 @@
 ///                                                                           
 #pragma once
 #include "PORI/Meta.hpp"
+#include <unordered_set>
 
+
+namespace Langulus::PORI
+{
+   using AbleList = ::std::unordered_set<DefinitionData const*>;
+}
 
 namespace Langulus::PORI::Inner
 {
@@ -22,7 +28,7 @@ namespace Langulus::PORI::Inner
    /// and worth experimenting with                                           
 
    /// Packing strategy that can't exceed 2^(8*ID_SIZE)-2 possible verbs      
-   #pragma pack(push, 1)
+#pragma pack(push, 1)
    template<unsigned ID_SIZE>
    struct MetaVerbStructured_X8 : MetaPacked<ID_SIZE> {
    private:
@@ -53,9 +59,7 @@ namespace Langulus::PORI::Inner
 
       constexpr bool operator == (const MetaVerbStructured_X8&) const noexcept;
       
-      constexpr explicit operator Inner::Definition const* () const noexcept {
-         return static_cast<Inner::Definition const*>(GetDefinition());
-      }
+      constexpr explicit operator Inner::Definition const* () const noexcept;
 
       auto GetDefinition() const noexcept -> DefinitionVerb const*;
 
@@ -77,11 +81,11 @@ namespace Langulus::PORI::Inner
 
       IF_SAFE(explicit operator bool() const noexcept);
    };
-   #pragma pack(pop)
+#pragma pack(pop)
 #endif
 
-   /// A naked pointer to a definition. Probably the fastest, but most     
-   /// memory-inefficient on 64bit systems.                                
+   /// A naked pointer to a definition. Probably the fastest, but most        
+   /// memory-inefficient on 64bit systems.                                   
    struct MetaVerbNaked : MetaNaked<DefinitionVerb> {
       using CTTI_Abstract = No;
       using CTTI_Named    = Yes<"VMeta">;
@@ -96,17 +100,21 @@ namespace Langulus::PORI::Inner
       auto GetPositiveOperator() const noexcept -> Token;
       auto GetNegativeOperator() const noexcept -> Token;
       auto GetPrecedence()       const noexcept -> float;
-
       auto GetAble()             const noexcept -> AbleList const&;
-
-      constexpr bool IsReversible()  const noexcept;
+      bool IsReversible()        const noexcept;
    };
 }
 
 namespace Langulus::PORI
 {
+   #if defined(LANGULUS_EXPORT_ALL) or defined(LANGULUS_EXPORT_PORI)
+      extern template struct Inner::MetaVerbStructured_X8<1>;
+   #else
+      template struct LANGULUS_IMPORT() Inner::MetaVerbStructured_X8<1>;
+   #endif
+
    #if LANGULUS_FEATURE(MANAGED_REFLECTION)
-      struct MetaVerb : Inner::MetaVerbStructured_X8 {};
+      struct MetaVerb : Inner::MetaVerbStructured_X8<1> {};
    #else
       struct MetaVerb : Inner::MetaVerbNaked {};
    #endif

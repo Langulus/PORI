@@ -26,7 +26,6 @@ namespace Langulus::PORI
 
    public:
       using CTTI_ReflectAs = void;
-      using FFiller        = void (*)(void* destination);
 
       static constexpr Token InvalidName = "novalue";
 

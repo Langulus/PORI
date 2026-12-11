@@ -21,13 +21,13 @@ namespace Langulus
    /// DMeta and TMeta/VMeta, and this is useful to state a clear intent.     
    ///   @tparam T type to get data definition from                           
    ///   @return the definition                                               
-   template<class T>
+   /*template<class T>
    DMeta MetaDataOf() {
       if constexpr (::std::is_void_v<T>)
          return {};
       else
          return PORI::DefinitionData::Reflect<CT::ReflectedAs<Deref<T>>>();
-   }
+   }*/
 
    /// Tag definition retrieval.                                              
    /// Some types, like tags for example, can be represented both as DMeta    

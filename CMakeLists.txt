@@ -22,6 +22,8 @@ add_langulus_library(LangulusPORI
    SOURCES  $<$<BOOL:${LANGULUS_OPTION_LOGGING}>:$<TARGET_OBJECTS:LangulusLogger>>
             $<$<BOOL:${LANGULUS_OPTION_MANAGED_REFLECTION}>:source/Registry.cpp source/Boundary.cpp>
             source/DefinitionData.cpp
+            source/MetaConst.cpp
+            source/MetaVerb.cpp
 )
 
 target_include_directories(LangulusPORI

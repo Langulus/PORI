@@ -9,6 +9,11 @@
 #include "MetaData.hpp"
 
 
+namespace Langulus::PORI
+{
+   using FFiller = void (*)(void* destination);
+}
+
 namespace Langulus::PORI::Inner
 {
 #if LANGULUS_FEATURE(MANAGED_REFLECTION)
@@ -41,9 +46,7 @@ namespace Langulus::PORI::Inner
 
       constexpr bool operator == (const MetaConstPacked_16&) const noexcept;
 
-      constexpr explicit operator Inner::Definition const* () const noexcept {
-         return static_cast<Inner::Definition const*>(GetDefinition());
-      }
+      constexpr explicit operator Inner::Definition const* () const noexcept;
 
       auto GetName()          const noexcept -> Token;
       auto GetInfo()          const noexcept -> Token;
@@ -51,7 +54,6 @@ namespace Langulus::PORI::Inner
       auto GetHash()          const noexcept -> Hash;
       auto GetVersionMajor()  const noexcept -> unsigned;
       auto GetVersionMinor()  const noexcept -> unsigned;
-      auto GetBoundaries()    const noexcept -> BoundarySet const&;
       auto GetDefinition()    const noexcept -> DefinitionConst const*;
 
       IF_SAFE(explicit operator bool() const noexcept);
@@ -64,6 +66,7 @@ namespace Langulus::PORI::Inner
    static_assert(sizeof(MetaConstPacked_16) == 2);
 #endif
 
+   ///                                                                        
    /// A naked pointer to a definition. Probably the fastest, but most        
    /// memory-inefficient on 64bit systems                                    
    struct MetaConstNaked : MetaNaked<DefinitionConst> {
@@ -74,12 +77,8 @@ namespace Langulus::PORI::Inner
       using MetaNaked::operator =;
       using MetaNaked::operator bool;
 
-      auto GetType() const noexcept -> DMeta {
-         return mDefinition ? mDefinition->mType : DMeta{};
-      }
-      auto GetFiller() const noexcept -> FFiller {
-         return mDefinition ? mDefinition->mFillConstant : nullptr;
-      }
+      auto GetType()   const noexcept -> DMeta;
+      auto GetFiller() const noexcept -> FFiller;
    };
 }
 

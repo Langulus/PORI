@@ -8,7 +8,6 @@
 #pragma once
 #include <Langulus/MetaDefinition.hpp>
 #include <Langulus/CT/DefineVerb.hpp>
-#include <unordered_set>
 
 
 namespace Langulus::PORI
@@ -39,7 +38,6 @@ namespace Langulus::PORI
       Real mPrecedence IF_SAFE(= 0);
 
       // A set of data types that are capable of doing the verb         
-      using AbleList = ::std::unordered_set<DefinitionData const*>;
       AbleList mAble;
 
    public:

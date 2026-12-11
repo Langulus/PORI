@@ -432,6 +432,12 @@ namespace Langulus::PORI::Inner
 
 namespace Langulus::PORI
 {
+   #if defined(LANGULUS_EXPORT_ALL) or defined(LANGULUS_EXPORT_PORI)
+      extern template struct Inner::MetaDataStructured_XY<2, 2>;
+   #else
+      template struct LANGULUS_IMPORT() Inner::MetaDataStructured_XY<2, 2>;
+   #endif
+
    #if LANGULUS_FEATURE(MANAGED_REFLECTION)
       struct MetaData : Inner::MetaDataStructured_XY<2, 2> {};
    #else
@@ -458,3 +464,36 @@ namespace fmt
    };
 }
 #endif
+
+#include <Langulus/Utils/StaticTypeSet.hpp>
+
+namespace Langulus
+{
+   namespace PORI::Inner
+   {
+      struct ReflectionSet;
+   }
+
+   /// Reflects type T, by comparing it with all other reflected types in an  
+   /// unspecified order. This call might yield different reflections when    
+   /// invoked from different include chains. A reflection can be considered  
+   /// complete once all relevant types in a system have been reflected - then
+   /// the order doesn't matter anymore, as reflection will end up aggregating
+   /// all the relationships between all types, resulting in the same data.   
+   ///   @tparam T type to get data definition of                             
+   ///   @return the type interface                                           
+   template<class T, auto UNIQUE = []{}>
+   DMeta MetaDataOf() {
+      if constexpr (::std::is_void_v<T>)
+         return {};
+      else if constexpr (not StaticTypeSetInsert<PORI::Inner::ReflectionSet, T>()) {
+         // This T has already been inserted, just return the meta      
+         return PORI::DefinitionData::Reflect<CT::ReflectedAs<Deref<T>>>();
+      }
+      else {
+         // Newly introduced T - compare against all types that were    
+         // reflected so far.                                           
+         return PORI::DefinitionData::Reflect<CT::ReflectedAs<Deref<T>>>();
+      }
+   }
+}
