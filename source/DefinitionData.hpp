@@ -6,11 +6,8 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include <Langulus/Typenav.hpp>
-#include <Langulus/CT/Comparable.hpp>
-#include <Langulus/CT/DefineTag.hpp>
+#include "Definition.hpp"
 #include <Langulus/Utils/Pot.hpp>
-#include <Langulus/MetaDefinition.hpp>
 #include <Langulus/MetaData.hpp>
 #include <unordered_set>
 #include <unordered_map>
@@ -27,12 +24,12 @@ namespace Langulus::PORI
 
    ///                                                                        
    /// A data definition                                                      
-   class DefinitionData final : public Inner::Definition {
+   class DefinitionData final : public Definition {
    protected:
-      friend class Registry;
+      /*friend class Registry;
       friend class Definition;
       friend struct Inner::MetaDataNaked;
-      template<unsigned, unsigned> friend struct Inner::MetaDataStructured_XY;
+      template<unsigned, unsigned> friend struct Inner::MetaDataStructured_XY;*/
 
       // The origin type, with all qualifiers and sparseness removed.   
       DefinitionData const* mOrigin = nullptr;

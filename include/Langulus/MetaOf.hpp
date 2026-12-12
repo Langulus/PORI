@@ -34,25 +34,25 @@ namespace Langulus
    /// and TMeta, and this is useful to state a clear intent.                 
    ///   @tparam T type to get tag definition from                            
    ///   @return the definition                                               
-   template<class T>
+   /*template<class T>
    TMeta MetaTagOf() {
       return PORI::DefinitionTag::Reflect<Decay<T>>();
-   }
+   }*/
 
    /// Verb definition retrieval.                                             
    /// Some types, like verbs for example, can be represented both as DMeta   
    /// and VMeta, and this is useful to state a clear intent.                 
    ///   @tparam T type to get verb definition from                           
    ///   @return the definition                                               
-   template<class T>
+   /*template<class T>
    VMeta MetaVerbOf() {
       return PORI::DefinitionVerb::Reflect<Decay<T>>();
-   }
+   }*/
 
    /// Constant definition retrieval                                          
    ///   @tparam E constant to get definition from                            
    ///   @return the definition                                               
-   template<auto E>
+   /*template<auto E>
    CMeta MetaConstOf() {
       using T = decltype(E);
       using CONSTANTS = NamedValuesOf<T>;
@@ -70,7 +70,7 @@ namespace Langulus
             return {};
       }
       return {};
-   }
+   }*/
 
    /// Get the meta definition of a type, deducing whether it's a data, verb, 
    /// or tag. Note: anything can be data, so meta-data is given only if      
@@ -89,7 +89,7 @@ namespace Langulus
          return MetaDataOf<T>();
    }
 
-#if LANGULUS_FEATURE(MANAGED_REFLECTION)
+/*#if LANGULUS_FEATURE(MANAGED_REFLECTION)
    /// Convenience literals for getting meta definitions from token...        
    LANGULUS(INLINED)
    DMeta operator ""_dmeta(const char* token, size_t size) noexcept {
@@ -131,5 +131,5 @@ namespace Langulus
    CMeta MetaConstOf(Token const& token) noexcept {
       return PORI::Registry::GetMetaConstByToken(token);
    }
-#endif
+#endif*/
 }

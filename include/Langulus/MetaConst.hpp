@@ -7,6 +7,7 @@
 ///                                                                           
 #pragma once
 #include "MetaData.hpp"
+#include <Langulus/CT/DefineConst.hpp>
 
 
 namespace Langulus::PORI
@@ -36,7 +37,7 @@ namespace Langulus::PORI::Inner
       constexpr MetaConstPacked_16(MetaConstPacked_16 const&) noexcept = default;
       constexpr MetaConstPacked_16(MetaConstPacked_16&&) noexcept = default;
       constexpr MetaConstPacked_16(nullptr_t) noexcept;
-      constexpr MetaConstPacked_16(Inner::Definition const*) noexcept;
+      constexpr MetaConstPacked_16(Definition const*) noexcept;
       constexpr MetaConstPacked_16(DefinitionConst const*) noexcept;
 
       constexpr MetaConstPacked_16& operator = (MetaConstPacked_16 const&) noexcept = default;
@@ -46,7 +47,7 @@ namespace Langulus::PORI::Inner
 
       constexpr bool operator == (const MetaConstPacked_16&) const noexcept;
 
-      constexpr explicit operator Inner::Definition const* () const noexcept;
+      constexpr explicit operator Definition const* () const noexcept;
 
       auto GetName()          const noexcept -> Token;
       auto GetInfo()          const noexcept -> Token;
@@ -91,7 +92,7 @@ namespace Langulus::PORI
    #endif
 }
 
-#if LANGULUS_FEATURE(LOGGING)
+#if defined(LANGULUS_LIBRARY_LOGGER)
 namespace fmt
 {
    ///                                                                        
@@ -110,3 +111,45 @@ namespace fmt
    };
 }
 #endif
+
+#if LANGULUS_FEATURE(MANAGED_REFLECTION)
+   #include <Langulus/PORI/Registry.hpp>
+#else
+   #include <optional>
+#endif
+
+namespace Langulus
+{
+   /// Constant definition retrieval.                                         
+   /// This doesn't need to be an unique call every time, since instantiating 
+   /// E presumes its type was complete beforehand.                           
+   ///   @tparam E constant to get definition from                            
+   ///   @return the definition                                               
+   template<auto E>
+   CMeta MetaConstOf() {
+      using T = decltype(E);
+      using CONSTANTS = NamedValuesOf<T>;
+
+      if constexpr (not CT::Void<CONSTANTS>) {
+         // Reflecting named values                                     
+         auto result = ForEachConstOr(CONSTANTS{}, []<class C>{
+            if constexpr (C::Constant == E) {
+               constexpr auto cppname = CppNameOf<E>();
+               auto definition = PORI::Registry::GetMetaConstByCppName(cppname);
+               if (not definition)
+                  definition = PORI::Registry::RegisterConst(cppname);
+                  
+               //TODO
+               return definition;
+            }
+            else return No {};
+         });
+         
+         if constexpr (CT::Supported<decltype(result)>)
+            return result;
+         else
+            return {};
+      }
+      return {};
+   }
+}

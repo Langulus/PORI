@@ -6,20 +6,107 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include "../MetaDefinition.hpp"
+#include "Export.hpp"
+#include <Langulus/Utils/ASCII.hpp>
+#include <Langulus/Assume.hpp>
+#include <Langulus/HashOf.hpp>
+#include <string>
+#include <string_view>
 
 #if LANGULUS_FEATURE(MANAGED_REFLECTION)
+   #include <unordered_set>
    #include <array>
 #endif
 
 
 namespace Langulus::PORI
 {
+   using Lowercase = ::std::string;
+   using Token = ::std::string_view;
+
+   class Definition;
+   class DefinitionConst;
+   class DefinitionData;
+   class DefinitionTag;
+   class DefinitionVerb;
    class Registry;
+   
+   struct MetaConst;
+   struct MetaData;
+   struct MetaTag;
+   struct MetaVerb;
+
+   #if LANGULUS_FEATURE(MANAGED_REFLECTION)
+      using BoundarySet = ::std::unordered_set<::std::string>;
+   #endif
+}
+
+namespace Langulus
+{
+   using CMeta = PORI::MetaConst;
+   using DMeta = PORI::MetaData;
+   using TMeta = PORI::MetaTag;
+   using VMeta = PORI::MetaVerb;
 }
 
 namespace Langulus::PORI::Inner
 {
+   #if LANGULUS_FEATURE(MANAGED_REFLECTION)
+      struct MetaConstPacked_16;
+      struct MetaTagPacked_16;
+      template<unsigned ID_SIZE, unsigned PT_SIZE>
+      struct MetaDataStructured_XY;
+      template<unsigned ID_SIZE>
+      struct MetaVerbStructured_X8;
+   #endif
+
+   struct MetaConstNaked;
+   struct MetaTagNaked;
+   struct MetaDataNaked;
+   struct MetaVerbNaked;
+
+
+   /// Convert a token to a lowercase string in the most portable way possible
+   ///   @attention assumes token is ASCII                                    
+   ///   @param token the token to lowercase                                  
+   ///   @return the lowercase string                                         
+   constexpr Lowercase ToLowercase(Token const& token) assumptious {
+      LglsAssumeDev(IsASCII(token), "Token must be ASCII");
+      Lowercase lc {token};
+      for (char& c : lc)
+         c = Langulus::ToLowercase(c);
+      return lc;
+   }
+      
+   /// Get the last, most relevant part of a token that may or may not have   
+   /// namespaces in it. Essentially finds last "::" that isn't enclosed in   
+   /// a template <>, and skip forward to that                                
+   ///   @param token the token to scan                                       
+   ///   @return the last token                                               
+   constexpr Token ToLastToken(Token const& token) noexcept {
+      size_t depth = 0;
+      for (size_t i = token.size() - 1; i < token.size(); --i) {
+         switch (token[i]) {
+         case ':':
+            // If no depth, then we found it                            
+            if (not depth)
+               return token.substr(i + 1, token.size() - i - 1);
+            break;
+         case '>':
+            // Open template scope                                      
+            ++depth;
+            break;
+         case '<':
+            // Close template scope                                     
+            if (depth)
+               --depth;
+            break;
+         default:
+            break;
+         }
+      }
+      return token;
+   }
 
 #if LANGULUS_FEATURE(MANAGED_REFLECTION)
    ///                                                                        
@@ -27,7 +114,7 @@ namespace Langulus::PORI::Inner
    /// possible space. We would never have 64bit worth of type definitions    
    /// in a program either way. If somehow you do, then you're probably doing 
    /// something wrong. The handle has to be transformed into a pointer, so   
-   /// this requires an additional level of indirection                       
+   /// this requires an additional level of indirection.                      
    ///   @tparam BYTESIZE the size of the handle in bytes                     
    #pragma pack(push, 1)
    template<unsigned BYTESIZE>
@@ -89,10 +176,9 @@ namespace Langulus::PORI::Inner
    #pragma pack(pop)
 #endif
 
-
    ///                                                                        
    /// A naked pointer to a definition. Probably the fastest, but most        
-   /// memory-inefficient on 64bit systems                                    
+   /// memory-inefficient on 64bit systems.                                   
    ///   @tparam T the type of the meta (data/tag/verb/const)                 
    template<class T>
    struct MetaNaked {
@@ -111,7 +197,7 @@ namespace Langulus::PORI::Inner
       constexpr MetaNaked(nullptr_t) noexcept {}
       constexpr MetaNaked(T const* d) noexcept
          : mDefinition {d} {}
-      constexpr MetaNaked(Inner::Definition const* d) noexcept
+      constexpr MetaNaked(Definition const* d) noexcept
          : mDefinition {dynamic_cast<T const*>(d)} {}
 
       constexpr MetaNaked& operator = (MetaNaked const&) noexcept = default;
@@ -130,8 +216,8 @@ namespace Langulus::PORI::Inner
          return mDefinition != nullptr;
       }
 
-      constexpr explicit operator Inner::Definition const* () const noexcept {
-         return static_cast<Inner::Definition const*>(mDefinition);
+      constexpr explicit operator Definition const* () const noexcept {
+         return static_cast<Definition const*>(mDefinition);
       }
 
       constexpr bool operator == (const MetaNaked& rhs) const noexcept {

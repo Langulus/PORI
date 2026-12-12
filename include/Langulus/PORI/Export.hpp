@@ -16,3 +16,6 @@
 
 /// Make the rest of the code aware, that Langulus::PORI has been included    
 #define LANGULUS_LIBRARY_PORI() 1
+
+/// Toggle this to enable logging on reflection                               
+#define LANGULUS_META_VERBOSITY_MASTER_SWITCH() 0

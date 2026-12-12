@@ -27,45 +27,46 @@ namespace Langulus::PORI
 {
    namespace 
    {
-      // Definitions indexed by lowercase reflected name                
-      ///   @attention the owhership of keys in this map is inside the  
-      ///   definitions themselves! It is very important to first       
-      ///   remove a definition from these maps, before destroying the  
-      ///   definition itself!                                          
+      /// Definitions indexed by lowercase reflected name                     
+      ///   @attention the owhership of keys in this map is inside the        
+      ///   definitions themselves! It is very important to first             
+      ///   remove a definition from these maps, before destroying the        
+      ///   definition itself!                                                
       template<class T>
       using MetaMap = ::std::unordered_map<Token, T>;
       template<class T>
       using OwnedMetaMap = ::std::unordered_map<::std::string, T>;
    
-      // Definitions indexed by ID                                      
+      /// Definitions indexed by ID                                           
       template<class T>
       using Indexed = ::std::vector<T>;
    
-      // @attention order of these containers matters!                  
-      // Database for meta data definitions                             
+      /// @attention order of these containers matters!                       
+      /// Database for meta data definitions                                  
       MetaMap<::std::unique_ptr<DefinitionData>> mMetaDataByCppName;
       MetaMap<DefinitionData const*>  mMetaDataByToken;
       Indexed<DefinitionData const*>  mMetaDataByID;
    
-      // Database for named values                                      
+      /// Database for named values                                           
       MetaMap<::std::unique_ptr<DefinitionConst>> mMetaConstantsByCppName;
       MetaMap<DefinitionConst const*> mMetaConstantsByToken;
       Indexed<DefinitionConst const*> mMetaConstantsByID;
    
-      // Database for meta tag definitions                              
+      /// Database for meta tag definitions                                   
       MetaMap<::std::unique_ptr<DefinitionTag>> mMetaTagsByCppName;
       MetaMap<DefinitionTag const*>   mMetaTagsByToken;
       Indexed<DefinitionTag const*>   mMetaTagsByID;
    
-      // Database for meta verb definitions                             
+      /// Database for meta verb definitions                                  
       MetaMap<::std::unique_ptr<DefinitionVerb>> mMetaVerbsByCppName;
       MetaMap<DefinitionVerb const*>  mMetaVerbsByToken;
       Indexed<DefinitionVerb const*>  mMetaVerbsByID;
    
-      // Database for ambiguous tokens                                  
-      // All definitions indexed by their last lowercased token         
+      /// Database for ambiguous tokens                                       
+      /// All definitions indexed by their last lowercased token              
       OwnedMetaMap<MetaSet> mMetaAmbiguous;
-      // Meta data definitions, indexed by file extensions              
+      
+      /// Meta data definitions, indexed by file extensions                   
       OwnedMetaMap<MetaSet> mFileDatabase;
       
          
@@ -234,29 +235,29 @@ namespace Langulus::PORI
    
    /// Get an existing data definition by unpacking an ID                     
    ///   @param id the ID                                                     
-   ///   @param sparse is the data type sparse?                               
-   ///   @param constant is the data type constant?                           
    ///   @return the definition, or nullptr if not found                      
-   auto Registry::GetMetaDataByID(size_t id, bool sparse, bool constant)
+   auto Registry::GetMetaDataByID(Inner::MetaDataStructured_XY<2, 2> const& id)
    assumptious -> DefinitionData const* {
-      LglsAssumeUserAndOptimize(id != 0, "Invalid ID");
-      DefinitionData const* found = GetMetaByID(mMetaDataByID, id);
+      LglsAssumeUserAndOptimize(id, "Invalid ID");
+      DefinitionData const* found = GetMetaByID(mMetaDataByID, id.GetID());
       LglsAssumeDevAndOptimize(found, "ID wasn't found");
 
-      if (sparse and not found->mPtrIncludedInID) {
-         LglsAssumeDevAndOptimize(found->mAddPtr,
-            "An indirection ID for a type exists, "
-            "but no such type has been reflected yet: ", found->mNameOf
-         );
-         found = found->mAddPtr;
+      if (id.sparse == 3) {
+         // ID corresponds exactly to the ID                            
+         return found;
       }
-
-      if (constant) {
-         LglsAssumeDevAndOptimize(found->mAddConst,
-            "A constant ID for a type exists, "
-            "but no such type has been reflected yet: ", found->mNameOf
-         );
-         found = found->mAddConst;
+      else if (id.sparse) {
+         for (int i = 0; i < id.sparse; ++i) {
+            // We have to navigate to the proper definition             
+            if (id.constant)
+               found = found->AddConstPointer();
+            else
+               found = found->AddPointer();
+         }
+      }
+      else if (id.constant) {
+         // We have to navigate to the proper definition                
+         found = found->AddConstant();
       }
       
       return found;
@@ -265,7 +266,7 @@ namespace Langulus::PORI
    /// Get an existing tag definition by unpacking an ID                      
    ///   @param id the ID                                                     
    ///   @return the definition, or nullptr if not found                      
-   auto Registry::GetMetaTagByID(size_t id)
+   auto Registry::GetMetaTagByID(Inner::MetaTagPacked_16 const& id)
    assumptious -> DefinitionTag const* {
       LglsAssumeUserAndOptimize(id != 0, "Invalid ID");
       return GetMetaByID(mMetaTagsByID, id);
@@ -274,7 +275,7 @@ namespace Langulus::PORI
    /// Get an existing verb definition by unpacking an ID                     
    ///   @param id the ID                                                     
    ///   @return the definition, or nullptr if not found                      
-   auto Registry::GetMetaVerbByID(size_t id)
+   auto Registry::GetMetaVerbByID(Inner::MetaVerbStructured_X8<1> const& id)
    assumptious -> DefinitionVerb const* {
       LglsAssumeUserAndOptimize(id != 0, "Invalid ID");
       return GetMetaByID(mMetaVerbsByID, id);
@@ -283,7 +284,7 @@ namespace Langulus::PORI
    /// Get an existing constant definition by unpacking an ID                 
    ///   @param id the ID                                                     
    ///   @return the definition, or nullptr if not found                      
-   auto Registry::GetMetaConstByID(size_t id)
+   auto Registry::GetMetaConstByID(Inner::MetaConstPacked_16 const& id)
    assumptious -> DefinitionConst const* {
       LglsAssumeUserAndOptimize(id != 0, "Invalid ID");
       return GetMetaByID(mMetaConstantsByID, id);
@@ -455,29 +456,6 @@ namespace Langulus::PORI
       if (foundToken == mFileDatabase.end())
          return fallback;
       return foundToken->second;
-   }
-
-   /// Register an incomplete data                                            
-   ///   @attention assumes token is not yet registered                       
-   ///   @param cppname the C++ type name to register                         
-   ///   @return the newly defined meta data for that name                    
-   auto Registry::RegisterIncompleteData(Token const& cppname) -> DefinitionData& {
-      const ::std::string cppname_s {cppname};
-      LglsAssumeDev(not mMetaDataByCppName.contains(cppname_s),
-         "Data with this name is already registered: ", cppname);
-      
-      LglsAssert(not mMetaVerbsByCppName.contains(cppname_s),
-         "Data type already registered as verb: ", cppname);
-      LglsAssert(not mMetaConstantsByCppName.contains(cppname_s),
-         "Data type already registered as constant: ", cppname);
-
-      // If reached, then not found, so insert a new definition         
-      auto new_meta = ::std::make_unique<DefinitionData>(cppname);
-      auto meta = new_meta.get();
-
-      // Index by C++ name only                                         
-      mMetaDataByCppName[meta->mCppNameOf] = LglsMov(new_meta);
-      return *meta;
    }
 
    /// Register a data definition                                             

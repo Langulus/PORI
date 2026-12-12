@@ -7,6 +7,7 @@
 ///                                                                           
 #pragma once
 #include "PORI/Meta.hpp"
+#include <Langulus/CT/DefineVerb.hpp>
 #include <unordered_set>
 
 
@@ -48,18 +49,25 @@ namespace Langulus::PORI::Inner
       constexpr MetaVerbStructured_X8() noexcept = default;
       constexpr MetaVerbStructured_X8(MetaVerbStructured_X8 const&) noexcept = default;
       constexpr MetaVerbStructured_X8(MetaVerbStructured_X8&&) noexcept = default;
-      constexpr MetaVerbStructured_X8(nullptr_t) noexcept;
-      constexpr MetaVerbStructured_X8(Inner::Definition const*) noexcept;
-      constexpr MetaVerbStructured_X8(DefinitionVerb const*) noexcept;
+      constexpr MetaVerbStructured_X8(nullptr_t) noexcept : Base {0} {}
+
+      MetaVerbStructured_X8(Definition const*) noexcept;
+      MetaVerbStructured_X8(DefinitionVerb const*) noexcept;
 
       constexpr MetaVerbStructured_X8& operator = (MetaVerbStructured_X8 const&) noexcept = default;
       constexpr MetaVerbStructured_X8& operator = (MetaVerbStructured_X8&&) noexcept = default;
-      constexpr MetaVerbStructured_X8& operator = (nullptr_t) noexcept;
-      constexpr MetaVerbStructured_X8& operator = (DefinitionVerb const*) noexcept;
+      constexpr MetaVerbStructured_X8& operator = (nullptr_t) noexcept {
+         Base::operator = (0);
+         return *this;
+      }
 
-      constexpr bool operator == (const MetaVerbStructured_X8&) const noexcept;
+      MetaVerbStructured_X8& operator = (DefinitionVerb const*) noexcept;
+
+      constexpr bool operator == (const MetaVerbStructured_X8& rhs) const noexcept {
+         return Base::operator == (rhs);
+      }
       
-      constexpr explicit operator Inner::Definition const* () const noexcept;
+      explicit operator Definition const* () const noexcept;
 
       auto GetDefinition() const noexcept -> DefinitionVerb const*;
 
@@ -77,7 +85,9 @@ namespace Langulus::PORI::Inner
 
       auto GetAble()             const noexcept -> AbleList const&;
 
-      constexpr bool IsReversible()  const noexcept;
+      constexpr bool IsReversible() const noexcept {
+         return reversible;
+      }
 
       IF_SAFE(explicit operator bool() const noexcept);
    };
@@ -120,7 +130,7 @@ namespace Langulus::PORI
    #endif
 }
 
-#if LANGULUS_FEATURE(LOGGING)
+#if defined(LANGULUS_LIBRARY_LOGGER)
 namespace fmt
 {
    ///                                                                        
@@ -139,3 +149,55 @@ namespace fmt
    };
 }
 #endif
+
+#include <Langulus/Utils/StaticTypeSet.hpp>
+
+#if LANGULUS_FEATURE(MANAGED_REFLECTION)
+   #include <Langulus/PORI/Registry.hpp>
+#else
+   #include <optional>
+#endif
+
+namespace Langulus
+{
+   namespace PORI::Inner
+   {
+      struct ReflectionSet;
+   }
+
+   /// Reflects verb T, by comparing it with all other reflected types in an  
+   /// unspecified order. This call might yield different reflections when    
+   /// invoked from different include chains. A reflection can be considered  
+   /// complete once all relevant types in a system have been reflected - then
+   /// the order doesn't matter anymore, as reflection will end up aggregating
+   /// all the relationships between all types, resulting in the same data.   
+   ///   @tparam T type to get verb definition of                             
+   ///   @return the verb interface                                           
+   template<CT::DefineVerb T, auto UNIQUE = []{}>
+   VMeta MetaVerbOf() {
+      static_assert(CT::Decayed<T>,
+         "CT::DefineVerb should guarantee T is decayed");
+
+      constexpr auto cppname = CppNameOf<T>();
+      auto definition = PORI::Registry::GetMetaVerbByCppName(cppname);
+
+      if constexpr (StaticTypeSetInsert<PORI::Inner::ReflectionSet, T, 0, UNIQUE>()) {
+         // T might be already registered with some properties          
+         // from another include chain. We have to merge the new POV    
+         // if that's the case.                                         
+         if (not definition)
+            definition = PORI::Registry::RegisterVerb(cppname);
+      }
+
+      if constexpr (CT::Complete<T>) {
+         using LIST = decltype(GetStaticTypeSet<PORI::Inner::ReflectionSet>());
+         ForEach(LIST{}, [&definition]<class T2> {
+            if constexpr (CT::Complete<T2>) {
+               //TODO
+            }
+         });
+      }
+
+      return definition;
+   }
+}

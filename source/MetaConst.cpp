@@ -6,6 +6,7 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #include <Langulus/PORI/Registry.hpp>
+#include <Langulus/MetaData.hpp>
 #include <Langulus/MetaConst.hpp>
 #include "DefinitionConst.hpp"
 
@@ -107,7 +108,7 @@ inline auto MetaConstPacked_16::GetType() const noexcept -> DMeta {
 }
 
 /// Get the filler function                                                   
-inline auto MetaConstPacked_16::GetFiller() const noexcept -> DefinitionConst::FFiller {
+inline auto MetaConstPacked_16::GetFiller() const noexcept -> FFiller {
    const auto id = Base::GetID();
    if (id)
       return Registry::GetMetaConstByID(id)->mFillConstant;

@@ -7,6 +7,7 @@
 ///                                                                           
 #pragma once
 #include "PORI/Meta.hpp"
+#include <Langulus/CT/DefineTag.hpp>
 
 
 namespace Langulus::PORI::Inner
@@ -25,7 +26,7 @@ namespace Langulus::PORI::Inner
       constexpr MetaTagPacked_16(MetaTagPacked_16 const&) noexcept = default;
       constexpr MetaTagPacked_16(MetaTagPacked_16&&) noexcept = default;
       constexpr MetaTagPacked_16(nullptr_t) noexcept;
-      constexpr MetaTagPacked_16(Inner::Definition const*) noexcept;
+      constexpr MetaTagPacked_16(Definition const*) noexcept;
       constexpr MetaTagPacked_16(DefinitionTag const*) noexcept;
 
       constexpr MetaTagPacked_16& operator = (MetaTagPacked_16 const&) noexcept = default;
@@ -35,7 +36,7 @@ namespace Langulus::PORI::Inner
       
       constexpr bool operator == (const MetaTagPacked_16&) const noexcept;
       
-      constexpr explicit operator Inner::Definition const* () const noexcept;
+      constexpr explicit operator Definition const* () const noexcept;
 
       auto GetName()          const noexcept -> Token;
       auto GetInfo()          const noexcept -> Token;
@@ -75,7 +76,7 @@ namespace Langulus::PORI
    #endif
 }
 
-#if LANGULUS_FEATURE(LOGGING)
+#if defined(LANGULUS_LIBRARY_LOGGER)
 namespace fmt
 {
    ///                                                                        
@@ -94,3 +95,55 @@ namespace fmt
    };
 }
 #endif
+
+#include <Langulus/Utils/StaticTypeSet.hpp>
+
+#if LANGULUS_FEATURE(MANAGED_REFLECTION)
+   #include <Langulus/PORI/Registry.hpp>
+#else
+   #include <optional>
+#endif
+
+namespace Langulus
+{
+   namespace PORI::Inner
+   {
+      struct ReflectionSet;
+   }
+
+   /// Reflects tag T, by comparing it with all other reflected types in an   
+   /// unspecified order. This call might yield different reflections when    
+   /// invoked from different include chains. A reflection can be considered  
+   /// complete once all relevant types in a system have been reflected - then
+   /// the order doesn't matter anymore, as reflection will end up aggregating
+   /// all the relationships between all types, resulting in the same data.   
+   ///   @tparam T type to get tag definition of                              
+   ///   @return the tag interface                                            
+   template<CT::DefineTag T, auto UNIQUE = []{}>
+   TMeta MetaTagOf() {
+      static_assert(CT::Decayed<T>,
+         "CT::DefineTag should guarantee T is decayed");
+
+      constexpr auto cppname = CppNameOf<T>();
+      auto definition = PORI::Registry::GetMetaTagByCppName(cppname);
+
+      if constexpr (StaticTypeSetInsert<PORI::Inner::ReflectionSet, T, 0, UNIQUE>()) {
+         // T might be already registered with some properties          
+         // from another include chain. We have to merge the new POV    
+         // if that's the case.                                         
+         if (not definition)
+            definition = PORI::Registry::RegisterTag(cppname);
+      }
+
+      if constexpr (CT::Complete<T>) {
+         using LIST = decltype(GetStaticTypeSet<PORI::Inner::ReflectionSet>());
+         ForEach(LIST{}, [&definition]<class T2> {
+            if constexpr (CT::Complete<T2>) {
+               //TODO
+            }
+         });
+      }
+
+      return definition;
+   }
+}

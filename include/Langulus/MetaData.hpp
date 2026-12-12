@@ -160,28 +160,33 @@ namespace Langulus::PORI::Inner
    struct Structured;
 
    /// Encodes most frequently used properties                                
-#pragma pack(push, 1)
+   #pragma pack(push, 1)
    template<> struct Structured<1> {
    protected:
       union {
          struct {
             // The set of the main properties                           
-            bool sparse     : 1;
-            bool constant   : 1;
+            bool sparse     : 2;    // Supports up to 2 levels of       
+                                    // indirection. Value of 3 means    
+                                    // there are more than 2, or any    
+                                    // of indirections has different    
+                                    // constness.                       
+            bool constant   : 1;    // 1 if any indirection is constant 
+                                    // If sparse == 3, constness might  
+                                    // vary between indirections.       
             bool deep       : 1;
             bool pod        : 1;
             bool nullable   : 1;
             bool referenced : 1;
             bool resolvable : 1;
-            bool dispatcher : 1;
          };
          uint8_t all {};
       };
    };
-#pragma pack(pop)
+   #pragma pack(pop)
 
    /// Encodes most frequently used properties and the size up to 255 bytes   
-#pragma pack(push, 1)
+   #pragma pack(push, 1)
    template<> struct Structured<2> {
    protected:
       union {
@@ -193,19 +198,24 @@ namespace Langulus::PORI::Inner
             uint8_t size;
 
             // The set of the main properties                           
-            bool sparse     : 1;
-            bool constant   : 1;
+            bool sparse     : 2;    // Supports up to 2 levels of       
+                                    // indirection. Value of 3 means    
+                                    // there are more than 2, or any    
+                                    // of indirections has different    
+                                    // constness.                       
+            bool constant   : 1;    // 1 if any indirection is constant 
+                                    // If sparse == 3, constness might  
+                                    // vary between indirections.       
             bool deep       : 1;
             bool pod        : 1;
             bool nullable   : 1;
             bool referenced : 1;
             bool resolvable : 1;
-            bool dispatcher : 1;
          };
          uint16_t all {};
       };
    };
-#pragma pack(pop)
+   #pragma pack(pop)
 
    /// This is the most commonly used packing tactic, until proven not        
    /// sufficient. It contains the most packed properties and should be       
@@ -217,6 +227,8 @@ namespace Langulus::PORI::Inner
    template<unsigned ID_SIZE, unsigned PT_SIZE>
    struct MetaDataStructured_XY : MetaPacked<ID_SIZE>, Structured<PT_SIZE> {
    protected:
+      friend class PORI::Registry;
+
       using Structured<PT_SIZE>::sparse;
       using Structured<PT_SIZE>::constant;
       using Structured<PT_SIZE>::deep;
@@ -224,7 +236,6 @@ namespace Langulus::PORI::Inner
       using Structured<PT_SIZE>::nullable;
       using Structured<PT_SIZE>::referenced;
       using Structured<PT_SIZE>::resolvable;
-      using Structured<PT_SIZE>::dispatcher;
       using Structured<PT_SIZE>::all;
 
 
@@ -237,22 +248,30 @@ namespace Langulus::PORI::Inner
       constexpr MetaDataStructured_XY() noexcept = default;
       constexpr MetaDataStructured_XY(MetaDataStructured_XY const&) noexcept = default;
       constexpr MetaDataStructured_XY(MetaDataStructured_XY&&) noexcept = default;
-      constexpr MetaDataStructured_XY(nullptr_t) noexcept;
-      constexpr MetaDataStructured_XY(Inner::Definition const*) noexcept;
-      constexpr MetaDataStructured_XY(DefinitionData const*) noexcept;
+      constexpr MetaDataStructured_XY(nullptr_t) noexcept : Base {0} {}
+
+      MetaDataStructured_XY(Definition const*) noexcept;
+      MetaDataStructured_XY(DefinitionData const*) noexcept;
 
       constexpr MetaDataStructured_XY& operator = (MetaDataStructured_XY const&) noexcept = default;
       constexpr MetaDataStructured_XY& operator = (MetaDataStructured_XY&&) noexcept = default;
-      constexpr MetaDataStructured_XY& operator = (DefinitionData const*) noexcept;
+      MetaDataStructured_XY& operator = (DefinitionData const*) noexcept;
 
       bool Is(const MetaDataStructured_XY&) const noexcept;
-      constexpr bool IsExact(const MetaDataStructured_XY&) const noexcept;
-      constexpr bool IsSame(const MetaDataStructured_XY&) const noexcept;
-      constexpr bool operator == (const MetaDataStructured_XY&) const noexcept;
+      bool IsSame(MetaDataStructured_XY const&) const noexcept;
 
-      constexpr explicit operator Inner::Definition const* () const noexcept {
-         return static_cast<Inner::Definition const*>(GetDefinition());
+      /// Check if two meta definitions match exactly                         
+      ///   @param other the type to compare against                          
+      ///   @return true if types match                                       
+      constexpr bool IsExact(MetaDataStructured_XY const& other) const noexcept {
+         return all == other.all and Base::operator == (other);
       }
+
+      constexpr bool operator == (MetaDataStructured_XY const& other) const noexcept {
+         return IsExact(other);
+      }
+
+      explicit operator Definition const* () const noexcept;
 
       auto GetDefinition()         const noexcept -> DefinitionData const*;
       constexpr auto GetSize()     const noexcept -> size_t;
@@ -439,13 +458,19 @@ namespace Langulus::PORI
    #endif
 
    #if LANGULUS_FEATURE(MANAGED_REFLECTION)
-      struct MetaData : Inner::MetaDataStructured_XY<2, 2> {};
+      struct MetaData : Inner::MetaDataStructured_XY<2, 2> {
+         using Inner::MetaDataStructured_XY<2, 2>::MetaDataStructured_XY;
+         using Inner::MetaDataStructured_XY<2, 2>::operator =;
+      };
    #else
-      struct MetaData : Inner::MetaDataNaked {};
+      struct MetaData : Inner::MetaDataNaked {
+         using Inner::MetaDataNaked::MetaDataNaked;
+         using Inner::MetaDataNaked::operator =;
+      };
    #endif
 }
 
-#if LANGULUS_FEATURE(LOGGING)
+#if defined(LANGULUS_LIBRARY_LOGGER)
 namespace fmt
 {
    ///                                                                        
@@ -467,6 +492,12 @@ namespace fmt
 
 #include <Langulus/Utils/StaticTypeSet.hpp>
 
+#if LANGULUS_FEATURE(MANAGED_REFLECTION)
+   #include <Langulus/PORI/Registry.hpp>
+#else
+   #include <optional>
+#endif
+
 namespace Langulus
 {
    namespace PORI::Inner
@@ -478,22 +509,43 @@ namespace Langulus
    /// unspecified order. This call might yield different reflections when    
    /// invoked from different include chains. A reflection can be considered  
    /// complete once all relevant types in a system have been reflected - then
-   /// the order doesn't matter anymore, as reflection will end up aggregating
-   /// all the relationships between all types, resulting in the same data.   
+   /// the order doesn't matter anymore, as reflection will end up converging,
+   /// resulting in the same data. Conflicts will be reported.                
    ///   @tparam T type to get data definition of                             
    ///   @return the type interface                                           
    template<class T, auto UNIQUE = []{}>
    DMeta MetaDataOf() {
+      static_assert(not std::is_bounded_array_v<T>,
+         "Reflecting a bounded array is forbidden to avoid bloat");
+      static_assert(not CT::Volatile<T>,
+         "Can't reflect volatile type, use Devq before reflection");
+      static_assert(not CT::Reference<T>,
+         "Can't reflect reference type, use Deref before reflection");
+
       if constexpr (::std::is_void_v<T>)
          return {};
-      else if constexpr (not StaticTypeSetInsert<PORI::Inner::ReflectionSet, T>()) {
-         // This T has already been inserted, just return the meta      
-         return PORI::DefinitionData::Reflect<CT::ReflectedAs<Deref<T>>>();
-      }
       else {
-         // Newly introduced T - compare against all types that were    
-         // reflected so far.                                           
-         return PORI::DefinitionData::Reflect<CT::ReflectedAs<Deref<T>>>();
+         constexpr auto cppname = CppNameOf<T>();
+         auto definition = PORI::Registry::GetMetaDataByCppName(cppname);
+
+         if constexpr (StaticTypeSetInsert<PORI::Inner::ReflectionSet, Decay<T>, 0, UNIQUE>()) {
+            // T might be already registered with some properties       
+            // from another include chain. We have to merge the new POV 
+            // if that's the case.                                      
+            if (not definition)
+               definition = PORI::Registry::RegisterData(cppname);
+         }
+
+         if constexpr (CT::Decayed<T> and CT::Complete<T>) {
+            using LIST = decltype(GetStaticTypeSet<PORI::Inner::ReflectionSet>());
+            ForEach(LIST{}, [&definition]<class T2> {
+               if constexpr (CT::Complete<T2>) {
+                  //TODO
+               }
+            });
+         }
+
+         return definition;
       }
    }
 }

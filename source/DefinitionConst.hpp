@@ -6,14 +6,14 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include <Langulus/MetaDefinition.hpp>
+#include "Definition.hpp"
 
 
 namespace Langulus::PORI
 {
    ///                                                                        
    /// A constant value definition                                            
-   class DefinitionConst final : public Inner::Definition {
+   class DefinitionConst final : public Definition {
    protected:
       friend class Registry;
       friend struct Inner::MetaConstNaked;

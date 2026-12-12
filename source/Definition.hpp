@@ -6,96 +6,11 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include <Langulus/HashOf.hpp>
-#include <Langulus/NameOf.hpp>
-#include <Langulus/CT/Info.hpp>
-#include <Langulus/CT/Versioned.hpp>
-#include "PORI/Export.hpp"
+#include <Langulus/PORI/Meta.hpp>
 
-#define LANGULUS_META_VERBOSITY_MASTER_SWITCH() 0
 
 namespace Langulus::PORI
 {
-   using RTTI::Lowercase;
-
-   class DefinitionConst;
-   class DefinitionData;
-   class DefinitionTag;
-   class DefinitionVerb;
-   class Registry;
-   
-   struct MetaConst;
-   struct MetaData;
-   struct MetaTag;
-   struct MetaVerb;
-}
-
-namespace Langulus
-{
-   using CMeta = PORI::MetaConst;
-   using DMeta = PORI::MetaData;
-   using TMeta = PORI::MetaTag;
-   using VMeta = PORI::MetaVerb;
-}
-
-namespace Langulus::PORI::Inner
-{
-   struct MetaDataNaked;
-   template<unsigned, unsigned>
-   struct MetaDataStructured_XY;
-
-   struct MetaTagNaked;
-   struct MetaTagPacked_16;
-
-   struct MetaConstNaked;
-   struct MetaConstPacked_16;
-
-   struct MetaVerbNaked;
-   template<unsigned>
-   struct MetaVerbStructured_X8;
-
-   /// Convert a token to a lowercase string in the most portable way possible
-   ///   @attention assumes token is ASCII                                    
-   ///   @param token the token to lowercase                                  
-   ///   @return the lowercase string                                         
-   constexpr Lowercase ToLowercase(Token const& token) assumptious {
-      LglsAssumeDev(IsASCII(token), "Token must be ASCII");
-      Lowercase lc {token};
-      for (char& c : lc)
-         c = Langulus::ToLowercase(c);
-      return lc;
-   }
-      
-   /// Get the last, most relevant part of a token that may or may not have   
-   /// namespaces in it. Essentially finds last "::" that isn't enclosed in   
-   /// a template <>, and skip forward to that                                
-   ///   @param token the token to scan                                       
-   ///   @return the last token                                               
-   constexpr Token ToLastToken(Token const& token) noexcept {
-      size_t depth = 0;
-      for (size_t i = token.size() - 1; i < token.size(); --i) {
-         switch (token[i]) {
-         case ':':
-            // If no depth, then we found it                            
-            if (not depth)
-               return token.substr(i + 1, token.size() - i - 1);
-            break;
-         case '>':
-            // Open template scope                                      
-            ++depth;
-            break;
-         case '<':
-            // Close template scope                                     
-            if (depth)
-               --depth;
-            break;
-         default:
-            break;
-         }
-      }
-      return token;
-   }
-
    ///                                                                        
    ///   Abstract definition                                                  
    ///                                                                        
@@ -107,7 +22,7 @@ namespace Langulus::PORI::Inner
       template<class T>
       friend struct MetaNaked;
 
-      // Each reflected type has a unique hash based on mCppNameOf      
+      // Each reflected type has a hash based on mCppNameOf             
       const Hash mHash;
 
       // @attention we can't afford strings to be pointers to static    

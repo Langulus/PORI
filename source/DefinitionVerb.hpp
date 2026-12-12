@@ -6,24 +6,24 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include <Langulus/MetaDefinition.hpp>
-#include <Langulus/CT/DefineVerb.hpp>
+#include "Definition.hpp"
+#include <Langulus/MetaVerb.hpp>
 
 
 namespace Langulus::PORI
 {  
    ///                                                                        
    /// A verb definition                                                      
-   class DefinitionVerb final : public Inner::Definition {
+   class DefinitionVerb final : public Definition {
    protected:
       friend class Registry;
       friend class DefinitionData;
       friend struct Inner::MetaVerbNaked;
       template<unsigned> friend struct Inner::MetaVerbStructured_X8;
 
-      // Verbs have antonyms, denoted via this 'negative' token         
-      // For example, 'destroy' is the reverse of 'create'              
-      // This is just syntax sugar - reverse token just does mass *= -1 
+      // Verbs have antonyms, denoted via this 'negative' token.        
+      // For example, 'destroy' is the reverse of 'create'.             
+      // This is just syntax sugar - reverse token just does mass *= -1.
       ::std::string mNameOfReverse;
 
       // Verbs can be tokenized as operators - just syntax sugar        

@@ -18,19 +18,14 @@
 
 namespace Langulus::PORI::Inner
 {
-   /// Empty data ID construction                                             
-   TEMPLATE()
-   constexpr ME()::MetaDataStructured_XY(nullptr_t) noexcept
-      : Base {0} {}
-
    /// ID from definition                                                     
    TEMPLATE()
-   constexpr ME()::MetaDataStructured_XY(Inner::Definition const* d) noexcept
+   ME()::MetaDataStructured_XY(Inner::Definition const* d) noexcept
       : MetaDataStructured_XY {dynamic_cast<DefinitionData const*>(d)} {}
 
    /// ID from definition                                                     
    TEMPLATE()
-   constexpr ME()::MetaDataStructured_XY(DefinitionData const* d) noexcept
+   ME()::MetaDataStructured_XY(DefinitionData const* d) noexcept
       : Base {d ? d->mID : 0} {
       if (d) {
          sparse     = d->mDeptr != nullptr;
@@ -50,8 +45,7 @@ namespace Langulus::PORI::Inner
 
    /// Reassign data ID                                                       
    TEMPLATE()
-   constexpr auto ME()::operator = (DefinitionData const* d)
-   noexcept -> MetaDataStructured_XY& {
+   auto ME()::operator = (DefinitionData const* d) noexcept -> MetaDataStructured_XY& {
       Base::operator = (d ? d->mID : 0);
 
       if (d) {
@@ -80,6 +74,11 @@ namespace Langulus::PORI::Inner
       return nullptr;
    }
 
+   TEMPLATE()
+   ME()::operator Inner::Definition const* () const noexcept {
+      return static_cast<Inner::Definition const*>(GetDefinition());
+   }
+
    /// Check if type origins match.                                           
    /// Disregards all cv-qualifiers, pointers, array extents, etc.            
    ///   @param other the type to compare against                             
@@ -100,19 +99,6 @@ namespace Langulus::PORI::Inner
          // this would also simplify that pesky mDeptr == 1 all over the code, when a pointer to incomplete type...
       }
       return false;
-   }
-
-   /// Check if two meta definitions match exactly                            
-   ///   @param other the type to compare against                             
-   ///   @return true if types match                                          
-   TEMPLATE()
-   constexpr bool ME()::IsExact(const MetaDataStructured_XY& other) const noexcept {
-      return all == other.all and Base::operator == (other);
-   }
-
-   TEMPLATE()
-   constexpr bool ME()::operator==(const MetaDataStructured_XY& other) const noexcept {
-      return IsExact(other);
    }
    
    /// Check if two meta definitions match origin and sparseness, but ignores 

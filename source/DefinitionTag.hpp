@@ -6,14 +6,15 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #pragma once
-#include <Langulus/MetaDefinition.hpp>
+#include "Definition.hpp"
+#include <Langulus/MetaTag.hpp>
 
 
 namespace Langulus::PORI
 {
    ///                                                                        
    /// Tag definition                                                         
-   class DefinitionTag final : public Inner::Definition {
+   class DefinitionTag final : public Definition {
    protected:
       friend class Registry;
       friend struct Inner::MetaTagNaked;
